@@ -912,16 +912,6 @@ Planned improvements include:
 * a web frontend for managers and employees
 * deployment and production configuration
 
-GastroShift does not yet include an end-user frontend or a public deployment.
-
-Planned improvements include:
-
-* recurring weekly availability
-* weekly schedule views
-* automatic creation of optional demo business data
-* a web frontend for managers and employees
-* deployment and production configuration
-
 ## License
 
 No license has been selected yet.
