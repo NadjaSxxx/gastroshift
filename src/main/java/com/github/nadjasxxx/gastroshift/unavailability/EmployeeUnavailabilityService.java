@@ -11,8 +11,16 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class EmployeeUnavailabilityService {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(
+                    EmployeeUnavailabilityService.class
+            );
 
     private final EmployeeRepository employeeRepository;
     private final EmployeeUnavailabilityRepository
@@ -62,6 +70,10 @@ public class EmployeeUnavailabilityService {
                 );
 
         if (overlapsUnavailability) {
+            log.warn(
+                    "Unavailability creation rejected because of overlapping unavailability: employeeId={}",
+                    employee.getId()
+            );
             throw new OverlappingUnavailabilityException();
         }
 
@@ -74,6 +86,10 @@ public class EmployeeUnavailabilityService {
                         );
 
         if (overlapsAssignedShift) {
+            log.warn(
+                    "Unavailability creation rejected because of overlapping assigned shift: employeeId={}",
+                    employee.getId()
+            );
             throw new UnavailabilityOverlapsAssignedShiftException();
         }
 
@@ -86,9 +102,18 @@ public class EmployeeUnavailabilityService {
                         request.notes()
                 );
 
-        return unavailabilityRepository.saveAndFlush(
-                unavailability
+        EmployeeUnavailability savedUnavailability =
+                unavailabilityRepository.saveAndFlush(
+                        unavailability
+                );
+
+        log.info(
+                "Employee unavailability created: unavailabilityId={}, employeeId={}",
+                savedUnavailability.getId(),
+                employee.getId()
         );
+
+        return savedUnavailability;
     }
 
     public void deleteOwn(
@@ -111,6 +136,12 @@ public class EmployeeUnavailabilityService {
 
         unavailabilityRepository.delete(unavailability);
         unavailabilityRepository.flush();
+
+        log.info(
+                "Employee unavailability deleted: unavailabilityId={}, employeeId={}",
+                unavailabilityId,
+                employee.getId()
+        );
     }
 
     private Employee findEmployee(String identitySubject) {

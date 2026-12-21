@@ -87,4 +87,20 @@ public class SecurityConfigTest {
                         "$['paths']['/api/me/shifts']"
                 ).exists());
     }
+
+    @Test
+    void shouldAllowUnauthenticatedHealthCheck() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.components").doesNotExist());
+    }
+
+    @Test
+    void shouldAllowUnauthenticatedReadinessCheck() throws Exception {
+        mockMvc.perform(get("/actuator/health/readiness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.components").doesNotExist());
+    }
 }

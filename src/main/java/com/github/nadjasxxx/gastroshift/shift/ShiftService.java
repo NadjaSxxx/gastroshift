@@ -11,8 +11,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class ShiftService {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(ShiftService.class);
 
     private final ShiftRepository shiftRepository;
 
@@ -46,7 +52,15 @@ public class ShiftService {
                 request.position(),
                 request.notes()
         );
-        return shiftRepository.saveAndFlush(shift);
+        Shift savedShift = shiftRepository.saveAndFlush(shift);
+
+        log.info(
+                "Shift created: shiftId={}, status={}",
+                savedShift.getId(),
+                savedShift.getStatus()
+        );
+
+        return savedShift;
     }
 
     public List<Shift> findAll(
@@ -76,6 +90,11 @@ public class ShiftService {
                 .orElseThrow(() -> new EmployeeNotFoundException(employeeId));
 
         if (!employee.isActive()) {
+            log.warn(
+                    "Employee assignment rejected because employee is inactive: shiftId={}, employeeId={}",
+                    shiftId,
+                    employeeId
+            );
             throw new InactiveEmployeeException(employeeId);
         }
 
@@ -87,6 +106,11 @@ public class ShiftService {
         );
 
         if (hasOverlap) {
+            log.warn(
+                    "Employee assignment rejected because of overlapping shift: shiftId={}, employeeId={}",
+                    shiftId,
+                    employeeId
+            );
             throw new OverlappingShiftException(employeeId);
         }
 
@@ -98,16 +122,42 @@ public class ShiftService {
 
         shift.assignEmployee(employee);
 
-        return shiftRepository.saveAndFlush(shift);
+        Shift savedShift = shiftRepository.saveAndFlush(shift);
+
+        log.info(
+                "Employee assigned to shift: shiftId={}, employeeId={}",
+                savedShift.getId(),
+                employeeId
+        );
+
+        return savedShift;
     }
 
     public void unassignEmployee(UUID shiftId) {
         Shift shift = shiftRepository.findById(shiftId)
                 .orElseThrow(() -> new ShiftNotFoundException(shiftId));
 
+        Employee assignedEmployee = shift.getEmployee();
+        ShiftStatus previousStatus = shift.getStatus();
+
         shift.unassignEmployee();
 
         shiftRepository.saveAndFlush(shift);
+
+        if (assignedEmployee == null) {
+            log.debug(
+                    "Shift was already unassigned: shiftId={}",
+                    shiftId
+            );
+        } else {
+            log.info(
+                    "Employee unassigned from shift: shiftId={}, employeeId={}, previousStatus={}, newStatus={}",
+                    shiftId,
+                    assignedEmployee.getId(),
+                    previousStatus,
+                    shift.getStatus()
+            );
+        }
     }
 
     public Shift update(
@@ -163,9 +213,20 @@ public class ShiftService {
                         new ShiftNotFoundException(shiftId)
                 );
 
+        ShiftStatus previousStatus = shift.getStatus();
+
         shift.updateStatus(request.status());
 
-        return shiftRepository.saveAndFlush(shift);
+        Shift savedShift = shiftRepository.saveAndFlush(shift);
+
+        log.info(
+                "Shift status changed: shiftId={}, previousStatus={}, newStatus={}",
+                savedShift.getId(),
+                previousStatus,
+                savedShift.getStatus()
+        );
+
+        return savedShift;
     }
 
     public void delete(UUID shiftId) {
@@ -175,6 +236,11 @@ public class ShiftService {
 
         shiftRepository.delete(shift);
         shiftRepository.flush();
+
+        log.info(
+                "Shift deleted: shiftId={}",
+                shiftId
+        );
     }
 
     public Shift findById(UUID shiftId) {
