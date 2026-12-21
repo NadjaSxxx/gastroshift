@@ -194,6 +194,62 @@ Swagger UI is available at:
 http://localhost:8081/swagger-ui/index.html
 ```
 
+## Health Checks
+
+GastroShift exposes limited Spring Boot Actuator health endpoints:
+
+| Endpoint                            | Purpose                                    |
+|-------------------------------------|--------------------------------------------|
+| `/actuator/health`                  | Report the overall application health      |
+| `/actuator/health/liveness`         | Report whether the application is alive    |
+| `/actuator/health/readiness`        | Report whether the instance accepts traffic |
+
+The health endpoints are intentionally accessible without an access token so that container platforms and load balancers can use them.
+
+Health component details are not exposed publicly. A successful response has the following form:
+
+```json
+{
+  "status": "UP"
+}
+```
+
+The application must be running before the endpoints can be checked.
+
+Check the overall application health in PowerShell:
+
+```powershell
+Invoke-RestMethod `
+    -Method Get `
+    -Uri "http://localhost:8081/actuator/health"
+```
+
+Check the liveness state:
+
+```powershell
+Invoke-RestMethod `
+    -Method Get `
+    -Uri "http://localhost:8081/actuator/health/liveness"
+```
+
+Check the readiness state:
+
+```powershell
+Invoke-RestMethod `
+    -Method Get `
+    -Uri "http://localhost:8081/actuator/health/readiness"
+```
+
+The three endpoints should return a status of `UP` while the application is operating normally.
+
+The endpoints have different purposes:
+
+* **Health** provides the aggregated application health.
+* **Liveness** indicates whether the application process is functioning and should not normally depend on external services.
+* **Readiness** indicates whether the application instance is ready to receive traffic.
+
+In a production deployment, access to management endpoints should additionally be restricted at the network or platform level. Only the endpoints required by the deployment platform should be exposed.
+
 ## Further Documentation
 
 * [Keycloak and authentication](KEYCLOAK.md)

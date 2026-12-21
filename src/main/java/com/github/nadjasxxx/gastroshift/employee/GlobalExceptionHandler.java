@@ -15,9 +15,15 @@ import com.github.nadjasxxx.gastroshift.selfservice.EmployeeIdentityNotLinkedExc
 import com.github.nadjasxxx.gastroshift.shift.UnassignedShiftCannotBePublishedException;
 
 import java.time.Instant;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(DuplicateEmployeeEmailException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
@@ -37,10 +43,31 @@ public class GlobalExceptionHandler {
     public ApiError handleDataIntegrityViolation(
             DataIntegrityViolationException exception
     ) {
+        log.warn(
+                "Request rejected because of a data integrity violation"
+        );
         return new ApiError(
                 HttpStatus.CONFLICT.value(),
                 HttpStatus.CONFLICT.getReasonPhrase(),
                 "The request conflicts with existing data",
+                Instant.now()
+        );
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public ApiError handleDataAccessException(
+            DataAccessException exception
+    ) {
+        log.error(
+                "Unexpected database access failure",
+                exception
+        );
+
+        return new ApiError(
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
+                "An unexpected database error occurred",
                 Instant.now()
         );
     }

@@ -4,8 +4,14 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class EmployeeService {
+    private static final Logger log =
+            LoggerFactory.getLogger(EmployeeService.class);
+
     private final EmployeeRepository employeeRepository;
 
     public EmployeeService(EmployeeRepository employeeRepository) {
@@ -29,7 +35,16 @@ public class EmployeeService {
                 request.email(),
                 true
         );
-        return employeeRepository.saveAndFlush(employee);
+        Employee savedEmployee =
+                employeeRepository.saveAndFlush(employee);
+
+        log.info(
+                "Employee created: employeeId={}, active={}",
+                savedEmployee.getId(),
+                savedEmployee.isActive()
+        );
+
+        return savedEmployee;
     }
 
     public Employee update(
@@ -56,7 +71,15 @@ public class EmployeeService {
                 request.email()
         );
 
-        return employeeRepository.saveAndFlush(employee);
+        Employee savedEmployee =
+                employeeRepository.saveAndFlush(employee);
+
+        log.info(
+                "Employee details updated: employeeId={}",
+                savedEmployee.getId()
+        );
+
+        return savedEmployee;
     }
 
     public Employee updateStatus(
@@ -68,9 +91,29 @@ public class EmployeeService {
                         new EmployeeNotFoundException(employeeId)
                 );
 
+        boolean previousActiveStatus = employee.isActive();
+
         employee.updateActiveStatus(request.active());
 
-        return employeeRepository.saveAndFlush(employee);
+        Employee savedEmployee =
+                employeeRepository.saveAndFlush(employee);
+
+        if (previousActiveStatus == savedEmployee.isActive()) {
+            log.debug(
+                    "Employee active status remained unchanged: employeeId={}, active={}",
+                    employeeId,
+                    savedEmployee.isActive()
+            );
+        } else {
+            log.info(
+                    "Employee active status changed: employeeId={}, previousActive={}, newActive={}",
+                    employeeId,
+                    previousActiveStatus,
+                    savedEmployee.isActive()
+            );
+        }
+
+        return savedEmployee;
     }
 
     public Employee findById(UUID employeeId) {
@@ -102,6 +145,14 @@ public class EmployeeService {
 
         employee.linkIdentity(request.identitySubject());
 
-        return employeeRepository.saveAndFlush(employee);
+        Employee savedEmployee =
+                employeeRepository.saveAndFlush(employee);
+
+        log.info(
+                "Employee identity linked: employeeId={}",
+                savedEmployee.getId()
+        );
+
+        return savedEmployee;
     }
 }

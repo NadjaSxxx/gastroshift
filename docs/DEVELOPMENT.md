@@ -1,6 +1,6 @@
 # Development Guide
 
-This guide describes the local test workflow, continuous integration, database migrations, and important development practices used in GastroShift.
+This guide describes the local test workflow, continuous integration, database migrations, operational logging, and important development practices used in GastroShift.
 
 For application startup instructions, see the [setup guide](SETUP.md).
 
@@ -22,7 +22,10 @@ GastroShift currently uses:
 * role-based endpoint authorization
 * OpenAPI 3 documentation generated with springdoc-openapi
 * Swagger UI authentication through Authorization Code Flow with PKCE
+* Spring Boot Actuator health checks
+* SLF4J application logging
 * automated builds and tests with GitHub Actions
+* dependency vulnerability monitoring and pull-request review
 
 ## Maven Wrapper
 
@@ -64,7 +67,7 @@ The test database is separate from the local development database.
 
 ## Clean Test Runs
 
-For a complete verification before committing or opening a pull request, run Maven with `clean`:
+For a complete verification before committing or opening a pull request, run Maven with `clean`.
 
 ### Windows
 
@@ -100,7 +103,7 @@ This is especially important because a test suite may pass in one execution orde
 
 ## Continuous Integration
 
-The GitHub Actions workflow is stored in:
+The main GitHub Actions workflow is stored in:
 
 ```text
 .github/workflows/ci.yml
@@ -125,9 +128,28 @@ The CI build uses:
 ./mvnw --batch-mode --no-transfer-progress verify
 ```
 
-A pull request should only be merged after the required **Build and test** check succeeds.
+Dependency changes in pull requests are checked by:
 
-A later workflow run on `main` is a separate execution. Temporary external download failures can occasionally affect a new runner even when the pull-request run was successful. The workflow log should therefore be checked to distinguish test failures from infrastructure or dependency-download failures.
+```text
+.github/workflows/dependency-review.yml
+```
+
+The dependency review fails when a pull request introduces a known vulnerability with `high` or `critical` severity.
+
+The repository also uses:
+
+* the GitHub Dependency Graph
+* Dependabot alerts
+* required pull-request status checks
+
+A pull request should only be merged after both required checks succeed:
+
+* **Build and test**
+* **Dependency review**
+
+A later workflow run on `main` is a separate execution. Temporary external download failures can occasionally affect a new runner even when the pull-request run was successful.
+
+The workflow log should therefore be checked to distinguish application test failures from infrastructure or dependency-download failures.
 
 ## Database Migrations
 
@@ -169,6 +191,83 @@ When introducing a schema change:
 5. verify that Flyway applies the migration successfully
 6. run the complete automated test suite
 7. document the migration in this guide
+
+## Operational Logging
+
+GastroShift uses the SLF4J logging API with the default Spring Boot logging implementation.
+
+Application logs are written to the console. This is suitable for local development and allows a container platform to collect the standard output in a future deployment.
+
+The logging strategy focuses on important state changes and unexpected failures without logging every request or read operation.
+
+### Log Levels
+
+| Level   | Usage                                                            |
+|---------|------------------------------------------------------------------|
+| `DEBUG` | Detailed development diagnostics and idempotent no-op operations |
+| `INFO`  | Successful and important business state changes                  |
+| `WARN`  | Unusual but controlled business rejections and data conflicts    |
+| `ERROR` | Unexpected technical failures requiring investigation            |
+
+Examples of logged business events include:
+
+* employee creation and updates
+* employee active status changes
+* employee identity linking
+* shift creation, updates, deletion, and publication status changes
+* employee assignment and unassignment
+* creation and deletion of employee unavailability
+* rejected overlapping assignments or unavailability periods
+* unexpected database access failures
+
+Read-only operations are not logged individually because this would create large amounts of low-value output.
+
+Log messages use parameter placeholders instead of string concatenation:
+
+```java
+log.info(
+        "Shift created: shiftId={}, status={}",
+        shift.getId(),
+        shift.getStatus()
+);
+```
+
+Successful state changes are logged only after the corresponding persistence operation has completed successfully.
+
+### Sensitive Data
+
+The following data must not be written to application logs:
+
+* passwords
+* access tokens
+* `Authorization` headers
+* client secrets
+* private keys
+* complete request bodies
+* employee names and email addresses
+* unavailability notes
+* external identity subjects unless specifically required and reviewed
+
+Internal resource IDs may be logged when they are needed to correlate business operations.
+
+Expected validation failures are generally returned to the API client without producing additional application logs.
+
+Unexpected technical failures are logged with their exception so that a stack trace is available for diagnosis.
+
+Production access to logs must be restricted because technical exceptions may still contain internal implementation details.
+
+### Current Limitations
+
+The current implementation provides a basic operational logging baseline. It does not yet include:
+
+* centralized log aggregation
+* structured JSON logging
+* request correlation IDs
+* tamper-resistant audit logging
+* log-based alerting
+* distributed tracing
+
+These capabilities should be introduced separately as part of the production operations architecture.
 
 ## Further Documentation
 

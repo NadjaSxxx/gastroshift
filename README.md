@@ -86,9 +86,11 @@ For more detail, see the [architecture guide](docs/ARCHITECTURE.md).
 | Migrations        | Flyway                                           |
 | Security          | Spring Security, OAuth 2.0, JWT, Keycloak 26.7.3 |
 | API documentation | springdoc-openapi and Swagger UI                 |
+| Observability     | Spring Boot Actuator, SLF4J, and Logback         |
 | Testing           | JUnit, MockMvc, and Testcontainers               |
 | Infrastructure    | Docker Compose                                   |
 | Build and CI      | Maven Wrapper and GitHub Actions                 |
+
 
 ## Quick Start for Reviewers
 
@@ -208,6 +210,9 @@ See the [API guide](docs/API.md) for all endpoints, request examples, and respon
 * integration tests against PostgreSQL with Testcontainers
 * mocked JWT authentication in controller tests
 * automated verification with GitHub Actions
+* operational health, liveness, and readiness checks with Spring Boot Actuator
+* consistent SLF4J application logging for important business state changes and database failures
+* privacy-conscious logging that avoids access tokens, credentials, request bodies, and unnecessary personal data
 
 ## Running the Tests
 
