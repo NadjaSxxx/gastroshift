@@ -754,6 +754,64 @@ class ShiftControllerTest {
     }
 
     @Test
+    void shouldUpdateUnassignedShift() throws Exception {
+        UUID shiftId =
+                UUID.fromString("33333333-3333-3333-3333-333333333333");
+
+        shiftRepository.saveAndFlush(new Shift(
+                shiftId,
+                LocalDateTime.parse("2026-09-15T10:00:00"),
+                LocalDateTime.parse("2026-09-15T16:00:00"),
+                "Service",
+                "Original notes"
+        ));
+
+        mockMvc.perform(put(
+                        "/api/shifts/{shiftId}",
+                        shiftId
+                )
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {
+                          "startTime": "2026-09-15T12:00:00",
+                          "endTime": "2026-09-15T18:00:00",
+                          "position": "Kitchen",
+                          "notes": "Updated unassigned shift"
+                        }
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(shiftId.toString()))
+                .andExpect(jsonPath("$.startTime")
+                        .value("2026-09-15T12:00:00"))
+                .andExpect(jsonPath("$.endTime")
+                        .value("2026-09-15T18:00:00"))
+                .andExpect(jsonPath("$.position").value("Kitchen"))
+                .andExpect(jsonPath("$.notes")
+                        .value("Updated unassigned shift"))
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.employee").doesNotExist());
+
+        Shift persistedShift = shiftRepository.findById(shiftId)
+                .orElseThrow();
+
+        assertEquals(
+                LocalDateTime.parse("2026-09-15T12:00:00"),
+                persistedShift.getStartTime()
+        );
+        assertEquals(
+                LocalDateTime.parse("2026-09-15T18:00:00"),
+                persistedShift.getEndTime()
+        );
+        assertEquals("Kitchen", persistedShift.getPosition());
+        assertEquals(
+                "Updated unassigned shift",
+                persistedShift.getNotes()
+        );
+        assertEquals(ShiftStatus.DRAFT, persistedShift.getStatus());
+        assertNull(persistedShift.getEmployee());
+    }
+
+    @Test
     void shouldReturnNotFoundWhenUpdatingUnknownShift()
             throws Exception {
         UUID unknownShiftId =
