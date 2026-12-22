@@ -186,13 +186,15 @@ public class ShiftService {
                         assignedEmployee.getId()
                 );
             }
+
+            ensureEmployeeIsAvailable(
+                    assignedEmployee.getId(),
+                    request.startTime(),
+                    request.endTime()
+            );
         }
 
-        ensureEmployeeIsAvailable(
-                assignedEmployee.getId(),
-                request.startTime(),
-                request.endTime()
-        );
+
 
         shift.updateDetails(
                 request.startTime(),
