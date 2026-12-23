@@ -213,6 +213,7 @@ See the [API guide](docs/API.md) for all endpoints, request examples, and respon
 * operational health, liveness, and readiness checks with Spring Boot Actuator
 * consistent SLF4J application logging for important business state changes and database failures
 * privacy-conscious logging that avoids access tokens, credentials, request bodies, and unnecessary personal data
+* protected application metrics for JVM, HTTP, process, and database connection-pool monitoring
 
 ## Running the Tests
 

@@ -38,6 +38,11 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**")
                         .permitAll()
                         .requestMatchers(
+                                "/actuator/metrics",
+                                "/actuator/metrics/**"
+                        )
+                        .hasRole("MANAGER")
+                        .requestMatchers(
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**"

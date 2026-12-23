@@ -250,6 +250,50 @@ The endpoints have different purposes:
 
 In a production deployment, access to management endpoints should additionally be restricted at the network or platform level. Only the endpoints required by the deployment platform should be exposed.
 
+## Inspecting Application Metrics
+
+Application metrics are available at:
+
+```text
+http://localhost:8081/actuator/metrics
+```
+
+The metrics endpoint requires an access token containing the `MANAGER` realm role.
+
+Requests behave as follows:
+
+| Authentication                  | Result                   |
+|---------------------------------|--------------------------|
+| no access token                 | `401 Unauthorized`       |
+| valid token with `EMPLOYEE`     | `403 Forbidden`          |
+| valid token with `MANAGER`      | `200 OK`                 |
+
+If a manager access token is already stored in the PowerShell variable `$managerAccessToken`, list the available metrics with:
+
+```powershell
+Invoke-RestMethod `
+    -Method Get `
+    -Uri "http://localhost:8081/actuator/metrics" `
+    -Headers @{
+        Authorization = "Bearer $managerAccessToken"
+    }
+```
+
+Inspect an individual JVM memory metric with:
+
+```powershell
+Invoke-RestMethod `
+    -Method Get `
+    -Uri "http://localhost:8081/actuator/metrics/jvm.memory.used" `
+    -Headers @{
+        Authorization = "Bearer $managerAccessToken"
+    }
+```
+
+The available metrics depend on application activity and may change during the lifetime of the process.
+
+The current endpoint is intended for local inspection. A future monitoring setup can use a dedicated metrics backend for time-series storage, visualization, and alerting.
+
 ## Further Documentation
 
 * [Keycloak and authentication](KEYCLOAK.md)

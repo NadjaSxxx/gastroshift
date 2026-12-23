@@ -103,4 +103,51 @@ public class SecurityConfigTest {
                 .andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.components").doesNotExist());
     }
+
+    @Test
+    void shouldRejectUnauthenticatedMetricsRequest() throws Exception {
+        mockMvc.perform(get("/actuator/metrics"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldRejectMetricsRequestWithEmployeeRole()
+            throws Exception {
+        mockMvc.perform(get("/actuator/metrics")
+                        .with(jwt().authorities(
+                                new SimpleGrantedAuthority(
+                                        "ROLE_EMPLOYEE"
+                                )
+                        )))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldAllowMetricsRequestWithManagerRole()
+            throws Exception {
+        mockMvc.perform(get("/actuator/metrics")
+                        .with(jwt().authorities(
+                                new SimpleGrantedAuthority(
+                                        "ROLE_MANAGER"
+                                )
+                        )))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.names").isArray());
+    }
+
+    @Test
+    void shouldAllowManagerToInspectIndividualMetric()
+            throws Exception {
+        mockMvc.perform(get("/actuator/metrics/jvm.memory.used")
+                        .with(jwt().authorities(
+                                new SimpleGrantedAuthority(
+                                        "ROLE_MANAGER"
+                                )
+                        )))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name")
+                        .value("jvm.memory.used"))
+                .andExpect(jsonPath("$.measurements").isArray())
+                .andExpect(jsonPath("$.availableTags").isArray());
+    }
 }
