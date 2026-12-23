@@ -271,23 +271,25 @@ These capabilities should be introduced separately as part of the production ope
 
 ## Application Metrics
 
-GastroShift exposes the metrics provided by Spring Boot Actuator and Micrometer.
+GastroShift uses Spring Boot Actuator and Micrometer to expose application and runtime metrics.
 
-The metrics endpoint is available at:
+Two complementary endpoints are available:
 
-```text
-/actuator/metrics
-```
+| Endpoint               | Format                               | Purpose                          |
+|------------------------|--------------------------------------|----------------------------------|
+| `/actuator/metrics`    | Actuator JSON                        | Interactive metric inspection    |
+| `/actuator/prometheus` | Prometheus text exposition format    | Preparation for metric scraping  |
 
-Unlike the limited health endpoints, application metrics require authentication with the `MANAGER` role.
+Unlike the limited health endpoints, both metrics endpoints require authentication with the `MANAGER` role.
 
 The access rules are:
 
-| Endpoint                | Access requirement |
-|-------------------------|--------------------|
-| `/actuator/health/**`    | Public             |
-| `/actuator/metrics`      | `MANAGER` role     |
-| `/actuator/metrics/**`   | `MANAGER` role     |
+| Endpoint                  | Access requirement |
+|---------------------------|--------------------|
+| `/actuator/health/**`     | Public             |
+| `/actuator/metrics`       | `MANAGER` role     |
+| `/actuator/metrics/**`    | `MANAGER` role     |
+| `/actuator/prometheus`    | `MANAGER` role     |
 
 Metrics are protected because they can reveal internal information about application behavior, resource usage, API endpoints, security processing, and database connection pools.
 
@@ -308,20 +310,42 @@ The list of available metric names is dynamic. Some metrics are registered only 
 
 For example, completed HTTP request metrics may appear only after the application has processed HTTP requests.
 
-An individual metric is available below the metrics endpoint:
+An individual Actuator metric is available below the metrics endpoint:
 
 ```text
 /actuator/metrics/jvm.memory.used
 ```
 
-Individual metric responses contain measurements and available tags. Tags allow measurements to be inspected by dimensions such as memory area or pool identifier.
+The Prometheus registry converts Micrometer metric names and units into the Prometheus exposition format. For example:
 
-The Actuator metrics endpoint provides current measurements for local inspection. It does not provide:
+```text
+jvm.memory.used
+```
 
+is exposed as a metric similar to:
+
+```text
+jvm_memory_used_bytes
+```
+
+A Prometheus response contains metadata and labeled measurements:
+
+```text
+# HELP jvm_memory_used_bytes The amount of used memory
+# TYPE jvm_memory_used_bytes gauge
+jvm_memory_used_bytes{area="heap",id="G1 Old Gen"} 1.23456789E8
+```
+
+The Prometheus endpoint does not store time series. It only exposes the current measurements in a format that a Prometheus server can scrape.
+
+The current implementation does not yet include:
+
+* a Prometheus monitoring server
+* automatic metric scraping
+* dedicated monitoring credentials
 * long-term time-series storage
-* dashboards
-* alerting
-* Prometheus scraping
+* Grafana dashboards
+* alerting rules
 * custom business metrics
 
 These capabilities should be introduced in separate observability steps.

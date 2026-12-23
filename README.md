@@ -76,20 +76,20 @@ For more detail, see the [architecture guide](docs/ARCHITECTURE.md).
 
 ## Technology Stack
 
-| Area              | Technology                                       |
-|-------------------|--------------------------------------------------|
-| Language          | Java 21                                          |
-| Framework         | Spring Boot 4.1.0                                |
-| REST API          | Spring Web MVC                                   |
-| Persistence       | Spring Data JPA and Hibernate                    |
-| Database          | PostgreSQL 18.4                                  |
-| Migrations        | Flyway                                           |
-| Security          | Spring Security, OAuth 2.0, JWT, Keycloak 26.7.3 |
-| API documentation | springdoc-openapi and Swagger UI                 |
-| Observability     | Spring Boot Actuator, SLF4J, and Logback         |
-| Testing           | JUnit, MockMvc, and Testcontainers               |
-| Infrastructure    | Docker Compose                                   |
-| Build and CI      | Maven Wrapper and GitHub Actions                 |
+| Area              | Technology                                           |
+|-------------------|------------------------------------------------------|
+| Language          | Java 21                                              |
+| Framework         | Spring Boot 4.1.0                                    |
+| REST API          | Spring Web MVC                                       |
+| Persistence       | Spring Data JPA and Hibernate                        |
+| Database          | PostgreSQL 18.4                                      |
+| Migrations        | Flyway                                               |
+| Security          | Spring Security, OAuth 2.0, JWT, Keycloak 26.7.3     |
+| API documentation | springdoc-openapi and Swagger UI                     |
+| Observability     | Spring Boot Actuator, Micrometer, SLF4J, and Logback |
+| Testing           | JUnit, MockMvc, and Testcontainers                   |
+| Infrastructure    | Docker Compose                                       |
+| Build and CI      | Maven Wrapper and GitHub Actions                     |
 
 
 ## Quick Start for Reviewers
@@ -214,6 +214,7 @@ See the [API guide](docs/API.md) for all endpoints, request examples, and respon
 * consistent SLF4J application logging for important business state changes and database failures
 * privacy-conscious logging that avoids access tokens, credentials, request bodies, and unnecessary personal data
 * protected application metrics for JVM, HTTP, process, and database connection-pool monitoring
+* protected Prometheus-compatible metrics exposition through Micrometer
 
 ## Running the Tests
 

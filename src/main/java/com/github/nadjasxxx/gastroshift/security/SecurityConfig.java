@@ -42,6 +42,8 @@ public class SecurityConfig {
                                 "/actuator/metrics/**"
                         )
                         .hasRole("MANAGER")
+                        .requestMatchers("/actuator/prometheus")
+                        .hasRole("MANAGER")
                         .requestMatchers(
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
