@@ -252,21 +252,24 @@ In a production deployment, access to management endpoints should additionally b
 
 ## Inspecting Application Metrics
 
-Application metrics are available at:
+Application metrics are available through two endpoints:
 
-```text
-http://localhost:8081/actuator/metrics
-```
+| Endpoint               | Format                            |
+|------------------------|-----------------------------------|
+| `/actuator/metrics`    | Actuator JSON                     |
+| `/actuator/prometheus` | Prometheus text exposition format |
 
-The metrics endpoint requires an access token containing the `MANAGER` realm role.
+Both endpoints require an access token containing the `MANAGER` realm role.
 
 Requests behave as follows:
 
-| Authentication                  | Result                   |
-|---------------------------------|--------------------------|
-| no access token                 | `401 Unauthorized`       |
-| valid token with `EMPLOYEE`     | `403 Forbidden`          |
-| valid token with `MANAGER`      | `200 OK`                 |
+| Authentication              | Result             |
+|-----------------------------|--------------------|
+| no access token             | `401 Unauthorized` |
+| valid token with `EMPLOYEE` | `403 Forbidden`    |
+| valid token with `MANAGER`  | `200 OK`           |
+
+### Actuator Metrics
 
 If a manager access token is already stored in the PowerShell variable `$managerAccessToken`, list the available metrics with:
 
@@ -292,7 +295,32 @@ Invoke-RestMethod `
 
 The available metrics depend on application activity and may change during the lifetime of the process.
 
-The current endpoint is intended for local inspection. A future monitoring setup can use a dedicated metrics backend for time-series storage, visualization, and alerting.
+### Prometheus Exposition
+
+Retrieve the Prometheus-compatible representation with:
+
+```powershell
+$response = Invoke-WebRequest `
+    -Method Get `
+    -Uri "http://localhost:8081/actuator/prometheus" `
+    -Headers @{
+        Authorization = "Bearer $managerAccessToken"
+    }
+
+$response.Content
+```
+
+The response contains text-based metric definitions and measurements:
+
+```text
+# HELP jvm_memory_used_bytes The amount of used memory
+# TYPE jvm_memory_used_bytes gauge
+jvm_memory_used_bytes{area="heap",id="G1 Old Gen"} 1.23456789E8
+```
+
+The Prometheus endpoint currently supports local inspection only. No Prometheus server is configured to scrape or store the metrics.
+
+A future automated monitoring integration should use dedicated monitoring credentials or a protected internal management network rather than a personal manager access token.
 
 ## Further Documentation
 

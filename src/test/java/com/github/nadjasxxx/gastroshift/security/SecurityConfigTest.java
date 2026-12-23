@@ -14,6 +14,10 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.http.MediaType;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -149,5 +153,43 @@ public class SecurityConfigTest {
                         .value("jvm.memory.used"))
                 .andExpect(jsonPath("$.measurements").isArray())
                 .andExpect(jsonPath("$.availableTags").isArray());
+    }
+
+    @Test
+    void shouldRejectUnauthenticatedPrometheusRequest()
+            throws Exception {
+        mockMvc.perform(get("/actuator/prometheus"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldRejectPrometheusRequestWithEmployeeRole()
+            throws Exception {
+        mockMvc.perform(get("/actuator/prometheus")
+                        .with(jwt().authorities(
+                                new SimpleGrantedAuthority(
+                                        "ROLE_EMPLOYEE"
+                                )
+                        )))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldAllowPrometheusRequestWithManagerRole()
+            throws Exception {
+        mockMvc.perform(get("/actuator/prometheus")
+                        .with(jwt().authorities(
+                                new SimpleGrantedAuthority(
+                                        "ROLE_MANAGER"
+                                )
+                        )))
+                .andExpect(status().isOk())
+                .andExpect(content()
+                        .contentTypeCompatibleWith(
+                                MediaType.TEXT_PLAIN
+                        ))
+                .andExpect(content().string(
+                        containsString("# HELP")
+                ));
     }
 }
