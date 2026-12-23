@@ -269,6 +269,63 @@ The current implementation provides a basic operational logging baseline. It doe
 
 These capabilities should be introduced separately as part of the production operations architecture.
 
+## Application Metrics
+
+GastroShift exposes the metrics provided by Spring Boot Actuator and Micrometer.
+
+The metrics endpoint is available at:
+
+```text
+/actuator/metrics
+```
+
+Unlike the limited health endpoints, application metrics require authentication with the `MANAGER` role.
+
+The access rules are:
+
+| Endpoint                | Access requirement |
+|-------------------------|--------------------|
+| `/actuator/health/**`    | Public             |
+| `/actuator/metrics`      | `MANAGER` role     |
+| `/actuator/metrics/**`   | `MANAGER` role     |
+
+Metrics are protected because they can reveal internal information about application behavior, resource usage, API endpoints, security processing, and database connection pools.
+
+Available metric categories include:
+
+* application startup and readiness
+* disk capacity
+* executor threads and queues
+* HTTP request activity
+* HikariCP and JDBC connections
+* JVM memory and garbage collection
+* JVM thread states
+* application and system CPU usage
+* Logback events
+* Spring Security processing
+
+The list of available metric names is dynamic. Some metrics are registered only after the corresponding operation has occurred.
+
+For example, completed HTTP request metrics may appear only after the application has processed HTTP requests.
+
+An individual metric is available below the metrics endpoint:
+
+```text
+/actuator/metrics/jvm.memory.used
+```
+
+Individual metric responses contain measurements and available tags. Tags allow measurements to be inspected by dimensions such as memory area or pool identifier.
+
+The Actuator metrics endpoint provides current measurements for local inspection. It does not provide:
+
+* long-term time-series storage
+* dashboards
+* alerting
+* Prometheus scraping
+* custom business metrics
+
+These capabilities should be introduced in separate observability steps.
+
 ## Further Documentation
 
 * [Setup and local development](SETUP.md)
